@@ -1,0 +1,60 @@
+package com.realtimetexteditor.backend.Controllers;
+
+import com.realtimetexteditor.backend.Dto.ActiveUserDto;
+import com.realtimetexteditor.backend.crdts.LiveUsers;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/active-users")
+@CrossOrigin(origins = "http://localhost:5173")
+public class ActiveUserController {
+
+    private final LiveUsers liveUsers = LiveUsers.getInstance();
+
+    @GetMapping("/document/{documentId}")
+    public ResponseEntity<List<ActiveUserDto>> getActiveUsers(@PathVariable String documentId) {
+        List<ActiveUserDto> activeUsers = liveUsers.getActiveUsers(documentId);
+        return ResponseEntity.ok(activeUsers);
+    }
+
+    @GetMapping("/document/{documentId}/count")
+    public ResponseEntity<Integer> getActiveUserCount(@PathVariable String documentId) {
+        int count = liveUsers.getActiveUserCount(documentId);
+        return ResponseEntity.ok(count);
+    }
+
+    @PostMapping("/document/{documentId}/join")
+    public ResponseEntity<String> joinDocument(
+            @PathVariable String documentId,
+            @RequestParam String userId,
+            @RequestParam String userName) {
+        liveUsers.addUser(documentId, userId, userName);
+        return ResponseEntity.ok("User joined successfully");
+    }
+
+    @PostMapping("/document/{documentId}/leave")
+    public ResponseEntity<String> leaveDocument(
+            @PathVariable String documentId,
+            @RequestParam String userId) {
+        liveUsers.removeUser(documentId, userId);
+        return ResponseEntity.ok("User left successfully");
+    }
+
+    @PostMapping("/document/{documentId}/heartbeat")
+    public ResponseEntity<String> updateHeartbeat(
+            @PathVariable String documentId,
+            @RequestParam String userId) {
+        liveUsers.updateUserCursor(documentId, userId);
+        return ResponseEntity.ok("Heartbeat updated");
+    }
+
+    @DeleteMapping("/cleanup")
+    public ResponseEntity<String> cleanupInactiveUsers() {
+        liveUsers.clearInactiveUsers();
+        return ResponseEntity.ok("Inactive users cleaned up");
+    }
+}
+

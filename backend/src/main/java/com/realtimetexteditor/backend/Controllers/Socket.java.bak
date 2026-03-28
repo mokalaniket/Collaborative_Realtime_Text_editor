@@ -1,0 +1,107 @@
+package com.realtimetexteditor.backend.Controllers;
+
+import com.realtimetexteditor.backend.Dto.ActiveUserDto;
+import com.realtimetexteditor.backend.Dto.OperationMsg;
+import com.realtimetexteditor.backend.crdts.CRDTS;
+import com.realtimetexteditor.backend.crdts.CharItem;
+import com.realtimetexteditor.backend.crdts.LiveUsers;
+import com.realtimetexteditor.backend.crdts.ManagerOfCRDTS;
+
+import java.util.List;
+
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.handler.annotation.SendTo;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Controller;
+
+@Controller
+public class Socket {
+
+    private ManagerOfCRDTS managerOfCRDTS = ManagerOfCRDTS.getInstance();
+    private LiveUsers liveUsers = LiveUsers.getInstance();
+    private final SimpMessagingTemplate messagingTemplate;
+
+    public Socket(SimpMessagingTemplate messagingTemplate) {
+        this.messagingTemplate = messagingTemplate;
+    }
+
+    @MessageMapping("/broadcast")
+    @SendTo("/topic/public")
+    public OperationMsg broadcast(@Payload OperationMsg operationMsg) {
+        System.err.println("WebSocket message received: " + operationMsg.toString());
+        
+        String documentId = operationMsg.getDocumentId();
+        String userId = operationMsg.getSiteId();
+        String userName = operationMsg.getUserName();
+
+        // Handle different operation types
+        switch (operationMsg.getOperation()) {
+            case "insert":
+                CharItem insertTemp = new CharItem(operationMsg.getCharacter(), operationMsg.getFractionIndex(),
+                        operationMsg.getBold(), operationMsg.getItalic());
+                managerOfCRDTS.insert(documentId, insertTemp);
+                break;
+                
+            case "delete":
+                CharItem deleteTemp = new CharItem(operationMsg.getCharacter(), operationMsg.getFractionIndex(),
+                        false, false);
+                managerOfCRDTS.delete(documentId, deleteTemp);
+                break;
+                
+            case "style":
+                CRDTS tempSeq = managerOfCRDTS.geCrdts(documentId);
+                CharItem oldItem = tempSeq.search(operationMsg.getFractionIndex());
+                CharItem tempChar = new CharItem(operationMsg.getCharacter(), operationMsg.getFractionIndex(),
+                        operationMsg.getBold() != null ? operationMsg.getBold() : oldItem.bold,
+                        operationMsg.getItalic() != null ? operationMsg.getItalic() : oldItem.italic);
+                managerOfCRDTS.update(documentId, oldItem, tempChar);
+                break;
+                
+            case "connect":
+                // User is connecting to document
+                System.out.println("CONNECT operation received: " + operationMsg.toString());
+                liveUsers.addUser(documentId, userId, userName);
+                System.out.println("Active users after connect: " + liveUsers.getActiveUserCount(documentId));
+                broadcastActiveUsersUpdate(documentId);
+                break;
+                
+            case "disconnect":
+                // User is disconnecting from document
+                liveUsers.removeUser(documentId, userId);
+                broadcastActiveUsersUpdate(documentId);
+                break;
+                
+            case "cursor":
+                // User cursor movement - update user activity
+                liveUsers.updateUserCursor(documentId, userId);
+                break;
+                
+            case "cursor_remove":
+                // User cursor removed - user is no longer active
+                liveUsers.updateUserCursor(documentId, userId);
+                break;
+        }
+
+        return operationMsg;
+    }
+
+    private void broadcastActiveUsersUpdate(String documentId) {
+        try {
+            List<ActiveUserDto> activeUsers = liveUsers.getActiveUsers(documentId);
+            
+            // Create a special message for active users update
+            OperationMsg usersUpdateMsg = new OperationMsg();
+            usersUpdateMsg.setOperation("active_users_update");
+            usersUpdateMsg.setDocumentId(documentId);
+            usersUpdateMsg.setActiveUsers(activeUsers);
+            
+            // Send the update to all clients
+            messagingTemplate.convertAndSend("/topic/public", usersUpdateMsg);
+            
+        } catch (Exception e) {
+            System.err.println("Error broadcasting active users update: " + e.getMessage());
+        }
+    }
+}
+

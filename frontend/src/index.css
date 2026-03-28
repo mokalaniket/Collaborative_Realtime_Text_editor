@@ -1,0 +1,116 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.overflow-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.no-select {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+.community-modal, .overlay {
+    width: 100vw;
+    height: 100vh;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    position: fixed;
+    z-index: 20;
+}
+
+.overlay {
+  background: #000000;
+  opacity: 0.1;
+}
+
+.quill .ql-container.ql-snow {
+  border: none;
+  font-size: 15px;
+}
+.quill .ql-toolbar.ql-snow {
+  border: none;
+  position: absolute;
+  top: 50px;
+  left: 17px;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.ql-editor{
+  padding-top: 20px!important;
+}
+
+.remote-cursor {
+  position: absolute;
+}
+
+.remote-cursor-marker {
+  display: inline;
+  padding: 0;
+  margin: 0;
+}
+
+.remote-cursor-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 9999px;
+  animation: remote-cursor-blink 1s steps(1) infinite;
+}
+
+.remote-cursor-label {
+  position: absolute;
+  left: 4px;
+  bottom: calc(100% + 2px);
+  padding: 2px 6px;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
+  white-space: nowrap;
+}
+
+@keyframes remote-cursor-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.2;
+  }
+}
+
+.editor-surface {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.editor-surface b,
+.editor-surface strong {
+  font-weight: 700;
+}
+
+.editor-surface i,
+.editor-surface em {
+  font-style: italic;
+}
+
+.editor-surface u {
+  text-decoration: underline;
+}
